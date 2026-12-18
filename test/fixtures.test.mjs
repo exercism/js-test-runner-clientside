@@ -48,12 +48,6 @@ const TIMEOUT_MESSAGE = "Did not finish the tests within reasonable time";
 // Fixtures where the result differs in spirit from the server runner, with the
 // reason. Each one runs as a TODO, so the difference stays in the test report.
 const SERVER_DIFFERENCES = {
-  "forth/oxe-b": {
-    all: "beforeEach in an outer describe does not run for tests in a nested describe",
-  },
-  "pythagorean-triplet/exemplar": {
-    all: "a test.skip fails the run, because the config has no flag.tests.includes-optional",
-  },
   "two-fer/fail/tests": {
     all: "the runner stops at the first failing test, so the third test is missing",
   },
@@ -206,17 +200,22 @@ async function runFixture(fixture, mode) {
 }
 
 /**
- * This runner names a test without its describe blocks ("no name given"),
- * while the server runner includes them ("twoFer() > no name given"). The
- * comparison uses the last part of the name.
+ * The comparison covers the overall status, and each test's name, status,
+ * output and code. The server runner gives null as the code of a test named
+ * with a template literal, and this runner gives the code. So the comparison
+ * leaves out the code where the server runner gives null.
  */
-function summarise(result) {
+function summarise(result, serverResult = result) {
   return {
     status: result.status,
-    tests: (result.tests ?? []).map(({ name, status }) => ({
-      name: name.split(" > ").at(-1),
-      status,
-    })),
+    tests: (result.tests ?? []).map(
+      ({ name, status, output, test_code }, i) => {
+        const serverCode = serverResult.tests?.[i]?.test_code;
+        return serverCode === null
+          ? { name, status, output }
+          : { name, status, output, test_code };
+      },
+    ),
   };
 }
 
@@ -229,7 +228,7 @@ function assertAgreesWithServer(fixture, actual) {
   }
 
   const expected = JSON.parse(readFileSync(serverResultsPath, "utf8"));
-  assert.deepEqual(summarise(actual), summarise(expected));
+  assert.deepEqual(summarise(actual, expected), summarise(expected));
 
   if (expected.status === "error") {
     assert.notEqual(
@@ -280,6 +279,64 @@ describe("fixtures", { concurrency: 8 }, () => {
             () => assertAgreesWithServer(fixture, run.result),
           );
         });
+      }
+    });
+  }
+});
+
+describe("the page's console", { concurrency: true }, () => {
+  const RUNS = {
+    "a passing run": "export const f = () => 1;",
+    "a failing run": "export const f = () => 2;",
+    "a run that throws an error while loading":
+      "export const f = 1; throw new Error('loading');",
+    "a run that throws a string while loading":
+      "export const f = 1; throw 'loading';",
+    "a cancelled run": "export const f = () => new Promise(() => {});",
+  };
+
+  for (const [name, solution] of Object.entries(RUNS)) {
+    test(`is put back after ${name}`, { timeout: 20_000 }, async () => {
+      const page = await browser.newPage();
+
+      try {
+        await page.goto(`${origin}/?mode=main-thread`);
+        await page.waitForFunction(() => window.ready === true);
+
+        const replaced = await page.evaluate(
+          async ([solution, cancel]) => {
+            const { runTests } = await import("/imported.mjs");
+            const types = ["log", "info", "warn", "error", "debug"];
+            const methods = types.map((type) => console[type]);
+            const files = {
+              "sol.js": solution,
+              "sol.spec.js": `import { f } from './sol';
+describe('f', () => {
+  test('gives 1', async () => { expect(await f()).toBe(1); });
+});`,
+              ".meta/config.json": JSON.stringify({
+                files: { solution: ["sol.js"], test: ["sol.spec.js"] },
+              }),
+            };
+
+            for (let i = 0; i < 2; i++) {
+              const controller = new AbortController();
+              if (cancel) {
+                setTimeout(() => controller.abort(), 300);
+              }
+              await runTests("sol", files, ["sol.js"], controller.signal).catch(
+                () => {},
+              );
+            }
+
+            return types.filter((type, i) => console[type] !== methods[i]);
+          },
+          [solution, name === "a cancelled run"],
+        );
+
+        assert.deepEqual(replaced, []);
+      } finally {
+        await page.close();
       }
     });
   }
