@@ -1,6 +1,6 @@
 {
   "status": "error",
-  "message": "Did not finish the tests within reasonable time",
+  "message": "Unexpected token 'const'",
   "tests": [],
   "version": 1
 }

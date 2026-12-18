@@ -1,6 +1,6 @@
 {
   "status": "error",
-  "message": "Did not finish the tests within reasonable time",
+  "message": "The requested module 'two-fer.js' does not provide an export named 'twoFer'",
   "tests": [],
   "version": 1
 }

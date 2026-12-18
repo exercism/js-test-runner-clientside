@@ -209,6 +209,15 @@ function makeWorkerRunner(
       worker.addEventListener(
         "message",
         (message) => {
+          if (
+            message?.data?._type ===
+            "vnd.exercism.javascript-browser-test-runner.error"
+          ) {
+            console.debug("[main] worker could not load the tests", message);
+            reject(message.data.error);
+            return;
+          }
+
           // Unlikely but in case something posts to the worker
           if (
             !message ||
