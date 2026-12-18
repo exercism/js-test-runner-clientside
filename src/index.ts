@@ -13,7 +13,7 @@ import type {
   TestRun,
   TranspileFn,
 } from "./types";
-import { FORMAT } from "./format";
+import { FORMAT, RELEASE_CONSOLE } from "./format";
 import { findCode, readConfig } from "./utils";
 
 export type * from "./types";
@@ -151,6 +151,12 @@ async function runJestTests(
     delete globals["expect"];
     delete globals["jest"];
     delete globals[FORMAT];
+
+    // The last logger to replace the console is the first to put it back
+    (globals[RELEASE_CONSOLE] ?? [])
+      .reverse()
+      .forEach((release: () => void) => release());
+    delete globals[RELEASE_CONSOLE];
   }
 
   // Bail early if dead-on-arrival
@@ -163,23 +169,23 @@ async function runJestTests(
   const result = await workerize(
     makeWorkerRunner(entry, signal, references),
     makeMainThreadRunner(entry, signal, references),
-  ).catch<FailedTestRun>((error: unknown) => {
-    console.error("[suite] failed to run the tests \n", error);
+  )
+    .catch<FailedTestRun>((error: unknown) => {
+      console.error("[suite] failed to run the tests \n", error);
 
-    if (error && typeof error === "object" && "message" in error) {
-      let message = String(error.message);
+      if (error && typeof error === "object" && "message" in error) {
+        let message = String(error.message);
 
-      for (const [originalPath, module] of Object.entries(urls)) {
-        message = message.replaceAll(module, originalPath);
+        for (const [originalPath, module] of Object.entries(urls)) {
+          message = message.replaceAll(module, originalPath);
+        }
+
+        return { ...({ message } as FailedTestRun) };
       }
 
-      return { ...({ message } as FailedTestRun) };
-    }
-
-    throw new BrowserTestRunnerError(`Something went wrong: ${error}`);
-  });
-
-  cleanup();
+      throw new BrowserTestRunnerError(`Something went wrong: ${error}`);
+    })
+    .finally(cleanup);
 
   // Wait an animation frame
   await new Promise((resolve) => requestAnimationFrame(resolve));

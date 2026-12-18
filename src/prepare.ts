@@ -306,6 +306,8 @@ const LOGGER = `
 const listeners = []
 const early = []
 const FORMAT = Symbol.for('exercism.javascript-browser-test-runner.format')
+const RELEASE_CONSOLE = Symbol.for('exercism.javascript-browser-test-runner.release-console')
+let released = false
 
 function format(...args) {
   const formatter = globalThis[FORMAT]
@@ -313,12 +315,19 @@ function format(...args) {
 }
 
 export const originalConsole = {}
+const restorers = []
 
 for (const type of ['log', 'info', 'warn', 'error', 'debug']) {
-  const original = console[type].bind(console)
+  const method = console[type]
+  const original = method.bind(console)
   originalConsole[type] = original
 
-  console[type] = (...args) => {
+  const replacement = (...args) => {
+    if (released) {
+      original(...args)
+      return
+    }
+
     const message = format(...args)
     if (listeners.length === 0) {
       early.push([type, message])
@@ -328,7 +337,21 @@ for (const type of ['log', 'info', 'warn', 'error', 'debug']) {
 
     original(...args)
   }
+
+  console[type] = replacement
+  restorers.push(() => {
+    if (console[type] === replacement) {
+      console[type] = method
+    }
+  })
 }
+
+globalThis[RELEASE_CONSOLE] ||= []
+globalThis[RELEASE_CONSOLE].push(() => {
+  released = true
+  early.length = 0
+  restorers.forEach((restore) => restore())
+})
 
 export function log(...args) {
   console.log(...args)
