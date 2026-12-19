@@ -1,6 +1,6 @@
 {
   "name": "@exercism/javascript-browser-test-runner",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Exercism JavaScript Track test runner that runs in the browser",
   "sideEffects": false,
   "source": "src/index.ts",
