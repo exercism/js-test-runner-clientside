@@ -13,12 +13,12 @@
     }
   },
   "scripts": {
-    "prepack": "yarn build",
-    "build": "yarn rimraf output && yarn node build.mjs && tsc",
-    "build:dev": "yarn rimraf output && cross-env MINIFY=false yarn node build.mjs && tsc",
-    "sample": "yarn build:dev && yarn dlx serve sample",
-    "test": "yarn build && node --test \"test/**/*.test.mjs\"",
-    "test:update": "yarn build && cross-env UPDATE_SNAPSHOTS=1 node --test \"test/**/*.test.mjs\""
+    "prepack": "pnpm build",
+    "build": "rimraf output && node build.mjs && tsc",
+    "build:dev": "rimraf output && cross-env MINIFY=false node build.mjs && tsc",
+    "sample": "pnpm build:dev && pnpm dlx serve sample",
+    "test": "pnpm build && node --test \"test/**/*.test.mjs\"",
+    "test:update": "pnpm build && cross-env UPDATE_SNAPSHOTS=1 node --test \"test/**/*.test.mjs\""
   },
   "repository": {
     "type": "git",
@@ -30,7 +30,7 @@
     "url": "https://github.com/exercism/js-test-runner-clientside/issues"
   },
   "homepage": "https://github.com/exercism/js-test-runner-clientside#readme",
-  "packageManager": "yarn@4.12.0",
+  "packageManager": "pnpm@12.25.1",
   "devDependencies": {
     "acorn": "^8.14.0",
     "browserslist": "^4.28.1",
@@ -51,8 +51,7 @@
     "dist/*",
     "output/*",
     "package.json",
-    "tsconfig.json",
-    "yarn.lock"
+    "tsconfig.json"
   ],
   "browserslist": [
     "defaults and fully supports es6-module"

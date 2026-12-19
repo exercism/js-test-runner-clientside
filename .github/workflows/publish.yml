@@ -1,0 +1,17 @@
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    uses: exercism/github-actions/.github/workflows/npm-publish.yml@main
+    with:
+      package_manager: pnpm
+      # The tests build the package and need Chromium, so this only installs the browser
+      build: pnpm exec playwright install --with-deps chromium-headless-shell
