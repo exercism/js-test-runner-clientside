@@ -2,11 +2,11 @@
  * Runs every fixture in test/fixtures through the built runner (output/) in
  * headless Chromium, once in worker mode and once in main-thread mode.
  *
- * $ yarn test
+ * $ pnpm test
  *
  * To rewrite the snapshots from the current output:
  *
- * $ yarn test:update
+ * $ pnpm test:update
  */
 
 import assert from "node:assert/strict";
@@ -153,7 +153,7 @@ let origin;
 
 before(async () => {
   if (!existsSync(join(outputDir, "imported.mjs"))) {
-    throw new Error("Run `yarn build` before running the tests.");
+    throw new Error("Run `pnpm build` before running the tests.");
   }
 
   server = await serve();

@@ -6,7 +6,7 @@ You can change this path by providing `globalThis.__exercism.workers.javascript 
 ## Build
 
 ```
-yarn build
+pnpm build
 ```
 
 Copy `imported.mjs` to `sample` to run the sample.
@@ -14,14 +14,14 @@ Copy `imported.mjs` to `sample` to run the sample.
 ## Test
 
 ```
-yarn playwright install chromium-headless-shell
-yarn test
+pnpm exec playwright install chromium-headless-shell
+pnpm test
 ```
 
-`yarn test` builds the runner, then runs every fixture in `test/fixtures` in headless Chromium, once in a worker and once on the main thread.
+`pnpm test` builds the runner, then runs every fixture in `test/fixtures` in headless Chromium, once in a worker and once on the main thread.
 It compares each result with the snapshot in the fixture's folder (`expected_clientside_results.worker.json` and `expected_clientside_results.main-thread.json`).
 The fixtures come from [exercism/javascript-test-runner](https://github.com/exercism/javascript-test-runner/tree/main/test/fixtures), and `expected_results.json` holds that runner's result.
-To rewrite the snapshots after a change to the runner, run `yarn test:update`.
+To rewrite the snapshots after a change to the runner, run `pnpm test:update`.
 
 ## Run sample
 
@@ -31,8 +31,12 @@ npx serve sample
 
 ## Release
 
-Don't forget to update `package.json` version.
+Update the version in `package.json` and merge that to `main`.
+Then push a tag that matches the version, for example `v4.0.0` for version 4.0.0:
 
 ```
-npm publish --access public
+git tag v4.0.0
+git push origin v4.0.0
 ```
+
+The `publish.yml` workflow then builds and tests the package, and publishes it to npm.
