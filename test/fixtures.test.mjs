@@ -51,15 +51,6 @@ const SERVER_DIFFERENCES = {
   "two-fer/fail/tests": {
     all: "the runner stops at the first failing test, so the third test is missing",
   },
-  "two-fer/error/empty": {
-    worker: "the worker does not report a failed import, so the run times out",
-  },
-  "two-fer/error/malformed_tests": {
-    worker: "the worker does not report a failed import, so the run times out",
-  },
-  "two-fer/error/syntax": {
-    worker: "the worker does not report a failed import, so the run times out",
-  },
 };
 
 function findFixtures(dir) {

@@ -83,10 +83,13 @@ onmessage = function (event) {
     },
     (error) => {
       console.error(`[test-worker] ${error}`);
-      debugger;
-      throw new Error(
-        "Could not start test runner because import of entry failed.",
-      );
+      postMessage({
+        _type: "vnd.exercism.javascript-browser-test-runner.error",
+        error:
+          error && typeof error === "object" && "message" in error
+            ? { message: String(error.message) }
+            : String(error),
+      });
     },
   );
 };
